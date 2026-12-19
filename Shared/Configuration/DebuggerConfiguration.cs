@@ -51,6 +51,12 @@ public class DebuggerConfiguration
     public int MaxCommandOutputBytes { get; set; } = 256 * 1024;
 
     /// <summary>
+    /// Symbol locations tool arguments (load_dump, set_symbols) may name besides local directories
+    /// and https servers: prefixes such as "\\\\symbols\\share" or "http://symbols.internal/".
+    /// </summary>
+    public List<string> AllowedSymbolLocations { get; set; } = [];
+
+    /// <summary>
     /// Gets the effective symbol cache path, using environment fallback if needed.
     /// </summary>
     public string GetSymbolCachePath()
