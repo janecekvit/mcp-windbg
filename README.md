@@ -423,7 +423,7 @@ The debugger runs with the service's permissions and reads whatever dump path it
 | `AllowUnsafeCommands` | `false` | `execute_command` accepts only read-only inspection commands (see [Command policy](#command-policy)). `true` lifts the policy for fully trusted callers. Multi-line commands and `q`/`qq` are always refused (use `close_session`). cdb.exe additionally runs with `-noshell`. |
 | `AllowedCommands` | `[]` | Command names added to the allowlist, written as the statement starts: `"bl"`, `".lines"`, `"!mex.foo"`. It does not lift the syntax the policy refuses anywhere in the line. |
 | `AllowClientSymbolOverrides` | `true` | When `false`, `X-Symbol-*` headers and the REST `symbols` body are ignored and only the server-side `Debugger:*` defaults are used (prevents clients from pointing the debugger at arbitrary UNC shares). Client values are always validated (no quotes, control characters, or extra path elements in the cache). |
-| `AllowedDumpDirectories` | `[]` (any) | When non-empty, dumps can only be loaded from these directories. |
+| `AllowedDumpDirectories` | `[]` (any) | When non-empty, dumps can only be loaded from these directories. Any other path is refused before the file is looked up. Paths are compared as written: use the long name, not an 8.3 short name such as `C:\DUMPFI~1`. |
 | `MaxConcurrentSessions` | `10` | Upper bound on open sessions (each one is a `cdb.exe` process). |
 
 **Without any credential**, callers are not authenticated. Each stateful MCP client (protocol 2025-11-25 and older, which keeps an `Mcp-Session-Id`) owns the sessions and jobs it creates, so two MCP clients cannot use each other's sessions; REST and SignalR callers and stateless MCP clients see everything, as before. The service logs a warning at startup in this mode. **On a shared machine, where other users can reach even a loopback port, set `Security__ApiKey`.**
@@ -487,7 +487,7 @@ With `Security:Jwt:Authority` set, the service is an OAuth 2.1 **resource server
 
 - **Tool list:** `tools/list` returns only the tools the caller's role allows.
 - **Per-user sessions:** a session or job belongs to the caller who created it, identified by `oid`, else `sub`. Another non-admin caller gets `404`, the same as for a session that does not exist. `list_jobs` and `GET /api/jobs` show only the caller's own jobs. Sessions and jobs started with the API key are unowned, so only administrators and API-key callers see them.
-- **Audit log:** the log category `DumpAnalysisService.Security.AuditLog` records `AUDIT <user> (<oid>) <action> session=<id> <dump path | command | analysis>` for each triage, load, command, analysis, fingerprint, close and cancel.
+- **Audit log:** the log category `DumpAnalysisService.Security.AuditLog` records `AUDIT <user> (<oid>) <action> session=<id> <dump path | command | analysis>` for each triage, load, command, analysis, fingerprint, close and cancel. The message stays on one line: line breaks and other control characters in logged values are written as `\uXXXX`, here and in every other log category.
 
 #### Microsoft Entra ID setup
 

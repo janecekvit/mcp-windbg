@@ -184,7 +184,8 @@ public class DebuggerTools
 
         try
         {
-            if (!File.Exists(dump_file_path))
+            // A path outside the allowed directories is not looked up: the job below records and refuses it.
+            if (DumpPathPolicy.IsAllowed(dump_file_path, _security) && !File.Exists(dump_file_path))
                 throw new FileNotFoundException($"Dump file not found: {dump_file_path}", dump_file_path);
 
             // Priority: tool arguments > X-Symbol-* headers > appsettings (applied in CdbSessionFactory).

@@ -2,6 +2,7 @@ using DumpAnalysisService.Factories;
 using DumpAnalysisService.Fingerprinting;
 using DumpAnalysisService.Infrastructure.Detection;
 using DumpAnalysisService.Infrastructure.IO;
+using DumpAnalysisService.Logging;
 using DumpAnalysisService.Providers;
 using DumpAnalysisService.Security;
 using DumpAnalysisService.Services;
@@ -114,7 +115,7 @@ public partial class Program
 
             // Configure logging
             builder.Logging.ClearProviders();
-            builder.Logging.AddConsole();
+            builder.Logging.AddSingleLineConsole();
             builder.Logging.SetMinimumLevel(LogLevel.Information);
 
             var app = builder.Build();

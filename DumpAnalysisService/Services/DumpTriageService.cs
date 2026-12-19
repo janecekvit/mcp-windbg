@@ -40,10 +40,12 @@ public sealed class DumpTriageService : IDumpTriageService
 
     public async Task<DumpTriageResult> TriageAsync(string dumpFilePath, string? symbolCache = null, CancellationToken cancellationToken = default)
     {
+        // The directory policy comes first, before any file system access.
+        DumpPathPolicy.EnsureAllowed(dumpFilePath, _securityOptions);
+
         if (!File.Exists(dumpFilePath))
             throw new FileNotFoundException($"Dump file not found: {dumpFilePath}", dumpFilePath);
 
-        DumpPathPolicy.EnsureAllowed(dumpFilePath, _securityOptions);
         var cache = _ResolveSymbolCache(symbolCache);
 
         await using var stream = new FileStream(dumpFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.SequentialScan);
