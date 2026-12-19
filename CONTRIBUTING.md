@@ -67,6 +67,8 @@ forms; blank issues are off.
 - No private host or organisation name, no link to a private service or session, no personal e-mail
   address. Test data uses names such as `contoso`.
 - Nothing in a language other than English: code, comments, documentation and commit messages.
+- No AI attribution: no `Co-Authored-By:` trailer for an AI assistant and no "Generated with/by …"
+  line, in commits or in pull request descriptions and comments.
 
 ## Releases
 
