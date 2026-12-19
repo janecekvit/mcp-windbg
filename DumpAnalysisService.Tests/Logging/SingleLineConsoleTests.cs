@@ -48,6 +48,9 @@ public sealed partial class SingleLineConsoleTests
 
     /// <summary>The console output of a logging setup; disposing it flushes the console queue.</summary>
     private static string _Log(Action<ILoggerFactory> log, Dictionary<string, string?>? settings = null, bool frameworkConsole = false) =>
+        _Log((factory, _) => log(factory), settings, frameworkConsole);
+
+    private static string _Log(Action<ILoggerFactory, IConfigurationRoot> log, Dictionary<string, string?>? settings = null, bool frameworkConsole = false) =>
         _CaptureConsole(() =>
         {
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings ?? []).Build();
@@ -61,7 +64,7 @@ public sealed partial class SingleLineConsoleTests
                         logging.AddSingleLineConsole();
                 })
                 .BuildServiceProvider();
-            log(services.GetRequiredService<ILoggerFactory>());
+            log(services.GetRequiredService<ILoggerFactory>(), configuration);
         });
 
     /// <summary>Lines as any viewer may split them: at every Unicode line break.</summary>
@@ -219,6 +222,77 @@ public sealed partial class SingleLineConsoleTests
         Dictionary<string, string?> configuration = settings.Select(s => s.Split('=', 2)).ToDictionary(s => s[0], string? (s) => s[1]);
 
         Assert.Equal(_Log(Log, configuration, frameworkConsole: true), _Log(Log, configuration));
+    }
+
+    private static void _Reload(IConfigurationRoot configuration, string key, string value)
+    {
+        configuration[key] = value;
+        configuration.Reload();
+    }
+
+    [Fact]
+    public void FormatterChangedAtRuntime_AppliesToTheNextEntry()
+    {
+        var output = _Log((factory, configuration) =>
+        {
+            var logger = factory.CreateLogger(Category);
+            logger.LogInformation("{Value}", "1\nsimple");
+            _Reload(configuration, "Logging:Console:FormatterName", "json");
+            logger.LogInformation("{Value}", "2\njson");
+            _Reload(configuration, "Logging:Console:FormatterName", "systemd");
+            logger.LogInformation("{Value}", "3\nsystemd");
+        });
+
+        var lines = _Lines(output);
+        Assert.Equal(4, lines.Length);
+        Assert.Equal(@"      1\u000Asimple", lines[1]);
+        Assert.Equal("2\njson", JsonDocument.Parse(lines[2]).RootElement.GetProperty("Message").GetString());
+        Assert.Equal($@"<6>{Category}[0] 3\u000Asystemd", lines[3]);
+    }
+
+    [Fact]
+    public void FormatterChangedWhileLogging_NeverWritesARawLineBreak()
+    {
+        var output = _Log((factory, configuration) =>
+        {
+            var logger = factory.CreateLogger(Category);
+            using var stop = new CancellationTokenSource();
+            var writers = Enumerable.Range(0, 2).Select(_ => Task.Run(() =>
+            {
+                while (!stop.IsCancellationRequested)
+                    logger.LogInformation("a\ninfo: Other[0]");
+            })).ToArray();
+
+            for (var i = 0; i < 100; i++)
+                _Reload(configuration, "Logging:Console:FormatterName", i % 2 == 0 ? "json" : "simple");
+
+            stop.Cancel();
+            Task.WaitAll(writers);
+        });
+
+        Assert.DoesNotContain("\ninfo: Other", output);
+    }
+
+    [Fact]
+    public void InvalidSettingAtRuntime_KeepsLoggingWithTheLastValidSettings()
+    {
+        var output = _Log((factory, configuration) =>
+        {
+            var logger = factory.CreateLogger(Category);
+            logger.LogInformation("before");
+            try
+            {
+                _Reload(configuration, "Logging:Console:MaxQueueLength", "0");
+            }
+            catch (Exception ex) when (ex is ArgumentException or AggregateException or InvalidOperationException)
+            {
+                // The framework reports the invalid value to whoever reloads the configuration.
+            }
+
+            logger.LogInformation("after\ninfo: Other[0]");
+        });
+
+        Assert.Equal(@"      after\u000Ainfo: Other[0]", _Lines(output)[^1]);
     }
 
     [Property(MaxTest = 300)]

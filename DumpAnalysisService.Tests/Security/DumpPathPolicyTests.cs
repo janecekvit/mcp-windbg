@@ -1,3 +1,4 @@
+using System.IO.Pipes;
 using DumpAnalysisService.Factories;
 using DumpAnalysisService.Fingerprinting;
 using DumpAnalysisService.Hubs;
@@ -96,6 +97,28 @@ public sealed class DumpPathPolicyTests : IDisposable
     }
 
     [Fact]
+    public async Task OutsideTheAllowedDirectories_ThePathIsNotOpened()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        // Looking up a named pipe connects to it, so the pipe shows whether anything touched the path.
+        var name = $"dumppolicy-{Guid.NewGuid():N}";
+        var path = $@"\\.\pipe\{name}";
+        await using var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        var connected = pipe.WaitForConnectionAsync();
+        using var sessions = _Sessions();
+
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _Triage().TriageAsync(path));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => sessions.CreateSessionWithDumpAsync("job", path));
+        await Assert.ThrowsAsync<McpException>(() => _Tools(sessions).LoadDump(path));
+        Assert.False(connected.IsCompleted);
+
+        _ = File.Exists(path);
+        await connected.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task MissingFileInsideTheAllowedDirectory_IsReportedAsNotFound()
     {
         var missing = Path.Combine(_allowed, "missing.dmp");
@@ -105,6 +128,16 @@ public sealed class DumpPathPolicyTests : IDisposable
         await Assert.ThrowsAsync<FileNotFoundException>(() => _Triage().TriageAsync(missing));
         var ex = await Assert.ThrowsAsync<McpException>(() => _Tools(sessions).LoadDump(missing));
         Assert.Contains(missing, ex.Message);
+    }
+
+    [Fact]
+    public void IsAllowed_ComparesFullPaths()
+    {
+        Assert.True(DumpPathPolicy.IsAllowed(Path.Combine(_allowed, "a.dmp"), _Options));
+        Assert.True(DumpPathPolicy.IsAllowed(Path.Combine(_allowed, "sub", "..", "a~1.dmp"), _Options));
+        Assert.False(DumpPathPolicy.IsAllowed(Path.Combine(_allowed, "..", "outside", "a.dmp"), _Options));
+        Assert.False(DumpPathPolicy.IsAllowed(Path.Combine(_allowed + "-other", "a.dmp"), _Options));
+        Assert.False(DumpPathPolicy.IsAllowed(_allowed, _Options));
     }
 
     [Theory]
@@ -118,14 +151,20 @@ public sealed class DumpPathPolicyTests : IDisposable
     [InlineData(@"C:\dumps", @"\\host.example\share\A~1\a.dmp", false)]
     [InlineData(@"C:\dumps", @"\\?\C:\dumps\..\a.dmp", false)]
     [InlineData(" ", @"C:\dumps\a.dmp", false)]
-    public void IsAllowed_ComparesFullPaths(string directory, string path, bool expected)
+    public void IsAllowed_WindowsPathForms_AreComparedAsFullPaths(string directory, string path, bool expected)
     {
+        if (!OperatingSystem.IsWindows())
+            return;
+
         Assert.Equal(expected, DumpPathPolicy.IsAllowed(path, new SecurityOptions { AllowedDumpDirectories = [directory] }));
     }
 
     [Fact]
     public void IsAllowed_DoesNotLookUpShortNamesOfThePath()
     {
+        if (!OperatingSystem.IsWindows())
+            return;
+
         // Path.GetFullPath expands an 8.3 name by asking the file system; the policy compares the path as written.
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var shortName = Path.Combine(Path.GetPathRoot(programFiles)!, "PROGRA~1", "a.dmp");
@@ -136,6 +175,9 @@ public sealed class DumpPathPolicyTests : IDisposable
     [Fact]
     public void IsAllowed_DirectoryConfiguredByShortName_AcceptsTheLongPath()
     {
+        if (!OperatingSystem.IsWindows())
+            return;
+
         var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var shortName = Path.Combine(Path.GetPathRoot(programFiles)!, "PROGRA~1");
         if (!string.Equals(Path.GetFullPath(shortName), programFiles, StringComparison.OrdinalIgnoreCase))
