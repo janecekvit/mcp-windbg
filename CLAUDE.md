@@ -209,8 +209,11 @@ Workflows: `build-and-release.yml` (build, tests, coverage, Docker image build; 
 Repository conventions:
 
 - **The repository is public: never put links to Claude sessions (`claude.ai/code/session_…`) or
-  other private URLs in commits, pull request descriptions, comments or files.** No
-  `Claude-Session:` commit trailers; `Co-Authored-By: Claude …` stays.
+  other private URLs in commits, pull request descriptions, comments or files.**
+- **No AI attribution anywhere:** no `Co-Authored-By:` or `Claude-Session:` trailer naming an AI
+  assistant, and no "Generated with/by …" line or link in commits, pull request descriptions, comments
+  or review replies. If a tool appends one, remove it and read the text back. Squash merges pass the
+  title and description explicitly, so GitHub adds no `Co-authored-by` lines of its own.
 - **Pull requests are squash-merged with the title and description as the commit message, so
   write the description as that message (what and why, plus how it was tested); reviewer or
   settings instructions go in a PR comment.**

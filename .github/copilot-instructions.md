@@ -27,7 +27,8 @@ for security first. Flag these as blocking:
   an unbounded allocation or an endless loop.
 - Secrets, tokens or API keys in code, logs or tests; constant-time comparison for the API key.
 - Links to Claude sessions (`claude.ai/code/session_…`) or other private URLs anywhere in the
-  change, its commit messages or the pull request description.
+  change, its commit messages or the pull request description; `Co-Authored-By:` trailers or
+  "Generated with/by" lines naming an AI assistant.
 
 ## Workflows (`.github/workflows/`)
 
