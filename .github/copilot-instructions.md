@@ -1,8 +1,8 @@
 # Code review instructions for mcp-windbg
 
 C# (.NET 11) MCP server and REST API that analyses Windows memory dumps through cdb.exe.
-The service runs untrusted dump files and takes debugger commands from MCP clients, so review
-for security first. Flag these as blocking:
+It runs untrusted dumps and debugger commands from MCP clients: review for security first.
+Flag these as blocking:
 
 ## Security (always blocking)
 
@@ -24,7 +24,7 @@ for security first. Flag these as blocking:
   client symbol values not validated by `SymbolInputValidator`.
 - **Minidump parsing** (`Infrastructure/Minidump/`): every offset, size and count read from the file
   must be bounds-checked; malformed input raises `InvalidDataException`, never an out-of-range read,
-  an unbounded allocation or an endless loop.
+  unbounded allocation or endless loop.
 - Secrets, tokens or API keys in code, logs or tests; constant-time comparison for the API key.
 - Links to Claude sessions (`claude.ai/code/session_…`) or other private URLs anywhere in the
   change, its commit messages or the pull request description; `Co-Authored-By:` trailers or
@@ -41,14 +41,16 @@ for security first. Flag these as blocking:
 
 - Services throw specific exceptions (`FileNotFoundException`, `ArgumentException`,
   `InvalidOperationException`); controllers map them to 400/404/500. No boolean error returns.
+- MCP clients see a failure's message only through `McpException` (`ToolErrors`): client errors
+  keep their reason, unexpected ones stay generic. Never put internals in a client-visible message.
 - cdb commands go through the per-session semaphore; never two commands on one session at once.
 - Every long operation is a job (`JobManagerService.CreateJob`), never a blocking call in an
   endpoint or tool.
 - A change to a component, boundary or connection updates the Mermaid flowchart in
   the Architecture section of `README.md` (no D2, ASCII art or generated images).
-- The flowchart sets no theme (it follows GitHub's light/dark mode): saturated node fills with
-  white text, translucent `#RRGGBBAA` boundaries with the layer colour for stroke and title, edges
-  `#8B949E`, never `fontFamily`. Sequence diagrams keep the default theme.
+- The flowchart sets no theme (follows GitHub light/dark): saturated nodes with white text,
+  translucent `#RRGGBBAA` boundaries, edges `#8B949E`, never `fontFamily`; sequence diagrams
+  keep the default theme.
 
 ## Tests
 
@@ -56,5 +58,4 @@ for security first. Flag these as blocking:
   checks need a test that the refused case is refused.
 - Never skip, disable or quarantine a test to make CI pass.
 
-Do not block on style that `dotnet format` or the analyzers would catch, or on naming
-preferences. Comments, names and log messages are in English.
+Do not block on style the analyzers catch or on naming. Comments, names and logs are in English.

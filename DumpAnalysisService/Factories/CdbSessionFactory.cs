@@ -73,7 +73,8 @@ public sealed class CdbSessionFactory : ICdbSessionFactory
             sessionId,
             _processLogger,
             _debuggerConfig.CdbEnvironmentVariables,
-            _debuggerConfig.RestrictCdbChildProcesses);
+            _debuggerConfig.RestrictCdbChildProcesses,
+            _debuggerConfig.MaxCommandOutputBytes);
 
         // Use symbol configuration from client, or fall back to defaults from configuration
         var symbolCache = symbols?.SymbolCache ?? _debuggerConfig.GetSymbolCachePath();

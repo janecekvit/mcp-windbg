@@ -266,6 +266,7 @@ ASP.NET Core maps `Section__Key` env vars onto the `appsettings.json` tree, so t
 | `Debugger__SessionIdleTimeout` | `Debugger:SessionIdleTimeout` | Sessions with no load, command or analysis for this long are closed (default `00:30:00`, `00:00:00` turns it off) |
 | `Debugger__CdbEnvironmentVariables__0` | `Debugger:CdbEnvironmentVariables[0]` | Extra environment variable cdb.exe inherits, e.g. `_NT_SYMBOL_PROXY` (see [The cdb.exe process](#the-cdbexe-process)) |
 | `Debugger__RestrictCdbChildProcesses` | `Debugger:RestrictCdbChildProcesses` | `false` lets cdb.exe start child processes (default `true`) |
+| `Debugger__MaxCommandOutputBytes` | `Debugger:MaxCommandOutputBytes` | Upper bound of one command's output in bytes (default `262144`, `0` = unbounded); longer output ends with `[output truncated: N bytes omitted]` |
 | `Fingerprint__RegistryPath` | `Fingerprint:RegistryPath` | Crash group registry file; put it on a volume so groups survive restarts |
 | `Security__ApiKey` | `Security:ApiKey` | Shared secret required on REST, MCP and SignalR (see [Security](#security)) |
 | `Security__Jwt__Authority`, `Security__Jwt__Audiences__0`, … | `Security:Jwt:*` | OAuth bearer tokens, e.g. Microsoft Entra ID (see [OAuth bearer tokens](#oauth-bearer-tokens-microsoft-entra-id-keycloak-auth0)) |
@@ -343,7 +344,8 @@ The server supports multiple configuration methods with the following priority o
     "DefaultSymbolServers": "srv*https://msdl.microsoft.com/download/symbols;srv*https://symbols.nuget.org/download/symbols;srv*https://download.microsoft.com/download/symbols",
     "CdbEnvironmentVariables": [],
     "RestrictCdbChildProcesses": true,
-    "SessionIdleTimeout": "00:30:00"
+    "SessionIdleTimeout": "00:30:00",
+    "MaxCommandOutputBytes": 262144
   },
   "Security": {
     "ApiKey": null,
@@ -603,6 +605,8 @@ Executes a WinDbg/CDB command in an existing session.
 - `session_id`: Debugging session ID
 - `command`: Command to execute (e.g., "kb", "!analyze -v"); one line of read-only inspection commands, subject to the [command policy](#command-policy)
 
+A refused command, an unknown session or a missing dump comes back as a tool error that states the reason; unexpected server errors read "Unexpected server error; see the service log". Output is decoded in the system's ANSI code page (the one cdb.exe writes), progress-only lines such as `Mapping heap regions...` are left out, and output longer than `Debugger:MaxCommandOutputBytes` (256 KB) ends with `[output truncated: N bytes omitted]`.
+
 ### predefined_analysis
 
 Runs a predefined analysis.
@@ -681,7 +685,7 @@ All job-creating endpoints return `202 Accepted` with `{ jobId, statusEndpoint }
 | Method | Route | Purpose |
 |---|---|---|
 | `POST` | `/api/jobs/load-dump` | Create session by loading a dump file |
-| `POST` | `/api/jobs/execute-command` | Run a WinDbg/CDB command in an existing session |
+| `POST` | `/api/jobs/execute-command` | Run a WinDbg/CDB command in an existing session (`400` with the reason when the command policy refuses it) |
 | `POST` | `/api/jobs/basic-analysis` | Run the comprehensive basic analysis |
 | `POST` | `/api/jobs/predefined-analysis` | Run a named specialised analysis (heap, threads, …) |
 | `POST` | `/api/jobs/close-session` | Close a session and release CDB |
