@@ -21,6 +21,16 @@
     <PackageVersion Include="ModelContextProtocol.Extensions.Tasks" Version="2.4.0" />
   </ItemGroup>
 
+  <!--
+    Transitive pins (CentralPackageTransitivePinningEnabled): versions of packages we do not reference
+    directly, raised to a release without a known vulnerability. Drop a pin once the package that brings
+    it in references a fixed version itself.
+  -->
+  <ItemGroup Label="Transitive pins">
+    <!-- Via Microsoft.IdentityModel.Tokens (JwtBearer), which references 10.0.2 (GHSA-jhxf-6qff-p2jg). -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+  </ItemGroup>
+
   <ItemGroup Label="Tests">
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
     <PackageVersion Include="FsCheck.Xunit" Version="3.6.0" />
