@@ -73,6 +73,7 @@ public static class ConfigurationExtensions
             RestrictCdbChildProcesses = section.GetValue(nameof(DebuggerConfiguration.RestrictCdbChildProcesses), true),
             SessionIdleTimeout = section.GetValue(nameof(DebuggerConfiguration.SessionIdleTimeout), TimeSpan.FromMinutes(30)),
             MaxCommandOutputBytes = configuration.GetValue("Debugger:MaxCommandOutputBytes", 256 * 1024),
+            AllowedSymbolLocations = configuration.GetSection("Debugger:AllowedSymbolLocations").Get<List<string>>() ?? [],
             DefaultSymbolCache = configuration.GetValueWithEnvironmentFallback<string?>(
                 "Debugger:DefaultSymbolCache"),
             DefaultSymbolPathExtra = configuration.GetValueWithEnvironmentFallback<string?>(
