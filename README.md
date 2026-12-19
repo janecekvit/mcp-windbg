@@ -426,6 +426,8 @@ The debugger runs with the service's permissions and reads whatever dump path it
 | `AllowedDumpDirectories` | `[]` (any) | When non-empty, dumps can only be loaded from these directories. |
 | `MaxConcurrentSessions` | `10` | Upper bound on open sessions (each one is a `cdb.exe` process). |
 
+**Without any credential**, callers are not authenticated. Each stateful MCP client (protocol 2025-11-25 and older, which keeps an `Mcp-Session-Id`) owns the sessions and jobs it creates, so two MCP clients cannot use each other's sessions; REST and SignalR callers and stateless MCP clients see everything, as before. The service logs a warning at startup in this mode. **On a shared machine, where other users can reach even a loopback port, set `Security__ApiKey`.**
+
 ### Command policy
 
 `execute_command` passes a command to cdb.exe only when each statement of the line (split on `;` outside quotes) starts with a read-only inspection command. A blocklist cannot anticipate every way debugger syntax composes a command; an allowlist fails closed. The built-in list:
