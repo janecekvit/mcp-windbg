@@ -46,13 +46,14 @@ public sealed class SessionManagerService : ISessionManagerService
         {
             await _jobManager.UpdateProgressAsync(jobId, JobPhase.ValidatingInput, 0.05, "Validating dump file...");
 
+            // The directory policy comes first, before any file system access.
+            _EnsureDumpPathAllowed(dumpFilePath);
+
             if (!File.Exists(dumpFilePath))
             {
                 _logger.LogError("Dump file not found: {DumpFile}", dumpFilePath);
                 throw new FileNotFoundException($"Dump file not found: {dumpFilePath}", dumpFilePath);
             }
-
-            _EnsureDumpPathAllowed(dumpFilePath);
 
             await _jobManager.UpdateProgressAsync(jobId, JobPhase.StartingCdb, 0.1, "Creating CDB session...");
 

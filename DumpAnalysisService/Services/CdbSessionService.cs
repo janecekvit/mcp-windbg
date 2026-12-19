@@ -200,7 +200,7 @@ public sealed class CdbSessionService : ICdbSessionService
             var reload = await _ExecuteCommandInternalAsync(".reload", cancellationToken);
 
             _symbolPathBuilder = builder;
-            // SymbolInputValidator already refuses control characters; keep the log entry on one line regardless.
+            // SymbolInputValidator refuses control characters and the console escapes them; static analysis only sees them removed here.
             _logger.LogInformation("Session {SessionId} symbol path set to {SymbolPath}",
                 SessionId, symbolPath.Replace("\r", "").Replace("\n", ""));
             return string.Join(Environment.NewLine, new[] { sympath, reload }.Where(s => !string.IsNullOrWhiteSpace(s)));

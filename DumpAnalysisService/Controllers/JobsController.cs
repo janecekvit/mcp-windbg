@@ -183,7 +183,7 @@ public class JobsController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            // Client-supplied values: no line breaks in the log entry.
+            // The console escapes line breaks in every entry (SingleLineConsoleLoggerProvider); static analysis only sees them removed here.
             _logger.LogWarning("Refused command from {Caller} in session {SessionId}: {Reason}",
                 caller.Name, request.SessionId.Replace("\r", "").Replace("\n", ""), ex.Message.Replace("\r", "").Replace("\n", ""));
             return Problem(detail: ex.Message, statusCode: StatusCodes.Status400BadRequest, title: "Command Refused");

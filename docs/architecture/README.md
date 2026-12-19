@@ -25,7 +25,7 @@ sequenceDiagram
     Client->>Tool: tools/call load_dump(dump_file_path)
     Tool->>Jobs: CreateJob(LoadDump, owner = caller id)
     Tool-)Sessions: background task: CreateSessionWithDumpAsync(jobId, path, symbols, owner)
-    Sessions->>Sessions: file exists, AllowedDumpDirectories, MaxConcurrentSessions
+    Sessions->>Sessions: AllowedDumpDirectories, file exists, MaxConcurrentSessions
     Sessions->>Cdb: LoadDumpAsync(path, progress)
     Cdb->>Proc: start cdb.exe -noshell -z dump -y symbol path
     loop symbol setup and .reload (can take minutes)

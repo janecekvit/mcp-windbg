@@ -167,7 +167,16 @@ See `Dockerfile`, `.dockerignore`, and the README section "Running via Docker" f
 - **`SymbolInputValidator`**: client symbol values (headers or REST body) are
   validated in `CdbSessionFactory`; `AllowClientSymbolOverrides=false` drops them.
 - **`AllowedDumpDirectories`**, **`MaxConcurrentSessions`**: enforced in
-  `SessionManagerService.CreateSessionWithDumpAsync`.
+  `SessionManagerService.CreateSessionWithDumpAsync`. `DumpPathPolicy` comes first, before any file
+  system access: no `File.Exists` on a client path ahead of it. It compares the path as written: an
+  8.3 short name in the path is not expanded (`Path.GetFullPath` would look it up on disk).
+- **Log entries** (`Logging/SingleLineConsoleLoggerProvider`, `AddSingleLineConsole` in `Program.cs`, the only
+  log provider): line breaks and other control characters in messages and scopes come out as `\uXXXX`
+  (`LogText`); an exception keeps the line breaks of its stack trace only. It wraps the framework's console
+  provider, so `Logging:Console` applies as documented by .NET; the JSON formatter gets the original values and
+  escapes them itself. Log call sites need no escaping of their own. CodeQL does not
+  see the central escaping; the two call sites that still remove line breaks themselves do so for it. A new
+  log provider needs the same treatment.
 - `AllowedHosts` defaults to localhost (DNS-rebinding protection); the Docker
   image sets `AllowedHosts=*` and expects `Security__ApiKey`.
 
@@ -350,7 +359,8 @@ load_dump would use (`cache\name.pdb\KEY\name.pdb`, two-tier, `.pd_`, `file.ptr`
 Unit tests build synthetic dumps with `DumpAnalysisService.Tests/Minidump/MinidumpBuilder.cs`;
 the integration tests triage real CrashScenarios dumps (including unloaded-module,
 use-after-free pattern, C++ exception, busy-loop and handle-leak scenarios).
-`DumpPathPolicy` enforces `Security:AllowedDumpDirectories` for both triage and `load_dump`.
+`DumpPathPolicy` enforces `Security:AllowedDumpDirectories` for both triage and `load_dump`, before the
+file is looked up.
 
 ### Crash Fingerprints (Fingerprinting/)
 
