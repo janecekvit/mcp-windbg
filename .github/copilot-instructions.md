@@ -21,11 +21,12 @@ Flag these as blocking:
   parameter instead of `McpCallerContext`. With authentication on, a missing principal must be
   `Caller.Unidentified`, never unrestricted.
 - **Dump and file paths** not checked by `DumpPathPolicy` (`Security:AllowedDumpDirectories`);
-  client symbol values not validated by `SymbolInputValidator`.
+  client symbol values not validated by `SymbolInputValidator`; symbol locations from tool arguments
+  not limited by `SymbolLocationPolicy` (`Debugger:AllowedSymbolLocations`).
 - **Minidump parsing** (`Infrastructure/Minidump/`): every offset, size and count read from the file
   must be bounds-checked; malformed input raises `InvalidDataException`, never an out-of-range read,
   unbounded allocation or endless loop.
-- Secrets, tokens or API keys in code, logs or tests; constant-time comparison for the API key.
+- Secrets or API keys in code, logs or tests; the API key compared in constant time.
 - Links to Claude sessions (`claude.ai/code/session_…`) or other private URLs anywhere in the
   change, its commit messages or the pull request description; `Co-Authored-By:` trailers or
   "Generated with/by" lines naming an AI assistant.
@@ -43,19 +44,17 @@ Flag these as blocking:
   `InvalidOperationException`); controllers map them to 400/404/500. No boolean error returns.
 - MCP clients see a failure's message only through `McpException` (`ToolErrors`): client errors
   keep their reason, unexpected ones stay generic. Never put internals in a client-visible message.
-- cdb commands go through the per-session semaphore; never two commands on one session at once.
-- Every long operation is a job (`JobManagerService.CreateJob`), never a blocking call in an
-  endpoint or tool.
-- A change to a component, boundary or connection updates the Mermaid flowchart in
-  the Architecture section of `README.md` (no D2, ASCII art or generated images).
+- cdb commands go through the per-session semaphore (one at a time per session).
+- Every long operation is a job (`JobManagerService.CreateJob`), never a blocking call.
+- A component, boundary or connection change updates the Mermaid flowchart in `README.md`
+  (no D2, ASCII art or images).
 - The flowchart sets no theme (follows GitHub light/dark): saturated nodes with white text,
   translucent `#RRGGBBAA` boundaries, edges `#8B949E`, never `fontFamily`; sequence diagrams
   keep the default theme.
 
 ## Tests
 
-- Behaviour changes need tests in `DumpAnalysisService.Tests` (or `Shared.Tests`); security
-  checks need a test that the refused case is refused.
+- Behaviour changes need tests; a security check needs a test that the refused case is refused.
 - Never skip, disable or quarantine a test to make CI pass.
 
 Do not block on style the analyzers catch or on naming. Comments, names and logs are in English.
