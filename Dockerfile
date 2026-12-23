@@ -1,6 +1,6 @@
 # escape=`
 # Pinned by digest (the ltsc2022 manifest list); Dependabot proposes the monthly Windows updates.
-FROM mcr.microsoft.com/windows/servercore:ltsc2022@sha256:301d571fc0cffed67083d4cc7a10167f551212f76b3f91eb7457e89aa5a183da
+FROM mcr.microsoft.com/windows/servercore:ltsc2022@sha256:f1a914079973258061ddbc95a9af579eab2ee252a6fddb254b1be5d769761acd
 
 LABEL org.opencontainers.image.source="https://github.com/janecekvit/mcp-windbg" `
       org.opencontainers.image.licenses="Apache-2.0"
