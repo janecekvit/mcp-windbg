@@ -2,7 +2,7 @@ namespace DumpAnalysisService.Infrastructure.Detection;
 
 /// <summary>
 /// Infrastructure service for detecting CDB installations on the system.
-/// Searches standard Windows SDK installation paths and Windows Store app locations.
+/// Searches standard Windows SDK installation paths and the Microsoft Store edition of WinDbg.
 /// </summary>
 public interface IPathDetectionService
 {

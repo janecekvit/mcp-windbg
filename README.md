@@ -140,7 +140,7 @@ dump and for securing a request are in [`docs/architecture/README.md`](docs/arch
 ## Requirements
 
 - .NET 11
-- Windows SDK Debuggers (cdb.exe)
+- cdb.exe, from WinDbg (Microsoft Store) or the Windows SDK Debugging Tools (see [Automatic Debugger Detection](#automatic-debugger-detection))
 - Access to Microsoft symbol server (for downloading symbols)
 
 ## Installation
@@ -313,11 +313,17 @@ documents only the image contract those manifests rely on.
 
 ## Automatic Debugger Detection
 
-Server automatically detects available CDB/WinDbg installations:
+The service looks for `cdb.exe` in two places:
 
-- **Windows SDK** (preferred): `C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe`
-- **WinDbg Store App**: `C:\Program Files\WindowsApps\Microsoft.WinDbg_*\amd64\windbg.exe`
-- **Various architectures**: x64, x86, amd64
+- **WinDbg from the Microsoft Store** (preferred): Windows is asked for the folder of the installed package
+  `Microsoft.WinDbg_8wekyb3d8bbwe`, which needs no administrator rights. `cdb.exe` is in its `amd64`, `arm64` and `x86` subfolders.
+- **Windows SDK Debugging Tools**: `C:\Program Files*\Windows Kits\*\Debuggers\*\cdb.exe`
+
+Within one edition, the `cdb.exe` that matches the architecture of the system is used.
+
+> **Service accounts and containers:** Windows registers the Store package per user, so a service that runs under another
+> account (LocalSystem, a dedicated service account, a container) does not see a WinDbg that you installed for yourself,
+> unless that account may list `C:\Program Files\WindowsApps`. Install the Windows SDK Debugging Tools there.
 
 Use the `detect_debuggers` tool to discover available installations.
 

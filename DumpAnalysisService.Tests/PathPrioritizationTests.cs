@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using DumpAnalysisService.Infrastructure.Detection;
 using DumpAnalysisService.Infrastructure.IO;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -23,7 +24,10 @@ public class PathPrioritizationTests
         var mockExpansionLogger = new Mock<ILogger<PathExpansionService>>();
         var pathExpansionService = new PathExpansionService(mockExpansionLogger.Object);
 
-        var service = new PathDetectionService(mockLogger.Object, pathExpansionService);
+        var service = new PathDetectionService(
+            mockLogger.Object,
+            pathExpansionService,
+            new InstalledPackageLookup(NullLogger<InstalledPackageLookup>.Instance));
 
         try
         {

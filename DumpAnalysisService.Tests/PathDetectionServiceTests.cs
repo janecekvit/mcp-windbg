@@ -1,6 +1,7 @@
 using DumpAnalysisService.Infrastructure.Detection;
 using DumpAnalysisService.Infrastructure.IO;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace DumpAnalysisService.Tests;
@@ -17,7 +18,10 @@ public class PathDetectionServiceTests
         _mockLogger = new Mock<ILogger<PathDetectionService>>();
         _mockExpansionLogger = new Mock<ILogger<PathExpansionService>>();
         _pathExpansionService = new PathExpansionService(_mockExpansionLogger.Object);
-        _pathDetectionService = new PathDetectionService(_mockLogger.Object, _pathExpansionService);
+        _pathDetectionService = new PathDetectionService(
+            _mockLogger.Object,
+            _pathExpansionService,
+            new InstalledPackageLookup(NullLogger<InstalledPackageLookup>.Instance));
     }
 
     [Fact]

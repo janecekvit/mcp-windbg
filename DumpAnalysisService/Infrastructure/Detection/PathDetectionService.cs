@@ -5,38 +5,52 @@ namespace DumpAnalysisService.Infrastructure.Detection;
 
 /// <summary>
 /// Infrastructure service for detecting CDB installations.
-/// Searches Windows SDK paths, Windows Store apps, and validates debugger executables.
+/// Searches Windows SDK paths and the Microsoft Store edition of WinDbg, and validates debugger executables.
 /// </summary>
 public class PathDetectionService : IPathDetectionService
 {
     private const string CdbExecutable = "cdb.exe";
 
-    private static readonly IReadOnlyList<string> SearchPatterns = new List<string>
-    {
-        // Windows SDK (any version) - uses wildcards for Program Files variants, SDK version, and architectures
-        @"C:\Program Files*\Windows Kits\*\Debuggers\*\cdb.exe",
+    private const string WinDbgPackageFamilyName = "Microsoft.WinDbg_8wekyb3d8bbwe";
 
-        // WinDbg Store App - wildcard for version number and architecture
-        @"C:\Program Files\WindowsApps\Microsoft.WinDbg*\*\cdb.exe"
+    // Windows SDK (any version) - uses wildcards for Program Files variants, SDK version, and architectures
+    private const string WindowsSdkPattern = @"C:\Program Files*\Windows Kits\*\Debuggers\*\cdb.exe";
+
+    // WinDbg Store App - wildcard for version number and architecture. Finds what the package lookup does not,
+    // a package that only another user installed, but only for a process that may list WindowsApps.
+    private const string WindowsAppsPattern = @"C:\Program Files\WindowsApps\Microsoft.WinDbg*\*\cdb.exe";
+
+    private static readonly IReadOnlyList<string> SearchedLocations = new List<string>
+    {
+        WindowsSdkPattern,
+        $"Microsoft Store package {WinDbgPackageFamilyName} installed for the current user",
+        WindowsAppsPattern
     };
 
     private readonly ILogger<PathDetectionService> _logger;
     private readonly IPathExpansionService _pathExpansionService;
+    private readonly IInstalledPackageLookup _installedPackageLookup;
 
     public PathDetectionService(
         ILogger<PathDetectionService> logger,
-        IPathExpansionService pathExpansionService)
+        IPathExpansionService pathExpansionService,
+        IInstalledPackageLookup installedPackageLookup)
     {
         _logger = logger;
         _pathExpansionService = pathExpansionService;
+        _installedPackageLookup = installedPackageLookup;
     }
 
     public List<string> DetectDebuggerPaths()
     {
         var foundPaths = new List<string>();
 
+        // cdb.exe is in one subfolder of the package per architecture
+        var packagePatterns = _installedPackageLookup.GetPackageFolders(WinDbgPackageFamilyName)
+            .Select(packageFolder => Path.Combine(packageFolder, "*", CdbExecutable));
+
         // Expand wildcard patterns and try to find all available paths
-        foreach (var pattern in SearchPatterns)
+        foreach (var pattern in packagePatterns.Prepend(WindowsSdkPattern).Append(WindowsAppsPattern))
         {
             var expandedPaths = _pathExpansionService.ExpandWildcardPath(pattern);
             foreach (var path in expandedPaths)
@@ -49,7 +63,7 @@ public class PathDetectionService : IPathDetectionService
             }
         }
 
-        var distinctPaths = foundPaths.Distinct().ToList();
+        var distinctPaths = foundPaths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         _logger.LogInformation("Found paths: {Paths}", string.Join(", ", distinctPaths));
         return distinctPaths;
     }
@@ -61,11 +75,11 @@ public class PathDetectionService : IPathDetectionService
         if (!paths.Any())
         {
             _logger.LogError("No debugger found. Install Windows SDK or WinDbg from Microsoft Store.");
-            _logger.LogInformation("Searched patterns: {Patterns}", string.Join(", ", SearchPatterns));
+            _logger.LogInformation("Searched locations: {Locations}", string.Join(", ", SearchedLocations));
 
             throw new FileNotFoundException(
                 "CDB not found. Install Windows SDK or WinDbg from Microsoft Store.\n" +
-                "Searched patterns:\n" + string.Join("\n", SearchPatterns));
+                "Searched locations:\n" + string.Join("\n", SearchedLocations));
         }
 
         // Detect system architecture

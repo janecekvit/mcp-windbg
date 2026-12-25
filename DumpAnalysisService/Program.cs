@@ -34,6 +34,7 @@ public partial class Program
 
             // Infrastructure services
             builder.Services.AddSingleton<IPathExpansionService, PathExpansionService>();
+            builder.Services.AddSingleton<IInstalledPackageLookup, InstalledPackageLookup>();
             builder.Services.AddSingleton<IPathDetectionService, PathDetectionService>();
 
             // Application services
