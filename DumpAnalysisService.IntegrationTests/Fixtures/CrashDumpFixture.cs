@@ -136,7 +136,8 @@ public sealed class CrashDumpFixture : IAsyncLifetime
     {
         var detection = new PathDetectionService(
             NullLogger<PathDetectionService>.Instance,
-            new PathExpansionService(NullLogger<PathExpansionService>.Instance));
+            new PathExpansionService(NullLogger<PathExpansionService>.Instance),
+            new InstalledPackageLookup(NullLogger<InstalledPackageLookup>.Instance));
         return detection.GetBestDebuggerPath()
             ?? throw new InvalidOperationException("cdb.exe not found");
     }

@@ -432,6 +432,8 @@ catch (Exception) → 500 Internal Server Error
 
 - `DebuggerConfiguration` - Server-wide debugger settings from appsettings.json
 - `IPathExpansionService`, `IPathDetectionService` - Infrastructure
+- `IInstalledPackageLookup` - Folder of the Store WinDbg package from Win32 package queries (`kernel32`), because
+  `WindowsApps` cannot be listed without administrator rights. Per user; never throws, logs a warning instead
 - `IAnalysisService`, `IDiagnosticsService` - Analysis and diagnostics
 - `ICdbSessionFactory`, `ISessionManagerService`, `IJobManagerService` - Core services
 

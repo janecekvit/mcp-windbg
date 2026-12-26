@@ -21,7 +21,8 @@ internal static class CdbAvailability
                 NullLogger<PathExpansionService>.Instance);
             var detection = new PathDetectionService(
                 NullLogger<PathDetectionService>.Instance,
-                expansion);
+                expansion,
+                new InstalledPackageLookup(NullLogger<InstalledPackageLookup>.Instance));
             var paths = detection.DetectDebuggerPaths();
             return paths.Count > 0;
         }
